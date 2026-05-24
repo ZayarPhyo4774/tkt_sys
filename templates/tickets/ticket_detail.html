@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}{{ ticket.ticket_number }} | TicketFlow{% endblock %}
+{% block page_heading %}{{ ticket.ticket_number }}{% endblock %}
+
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+
+        <!-- Status + Priority -->
+        <div class="d-flex gap-2 mb-2">
+            <span class="badge status-{{ ticket.status }}">
+                {{ ticket.get_status_display }}
+            </span>
+
+            <span class="badge priority-{{ ticket.priority }}">
+                {{ ticket.get_priority_display }}
+            </span>
+        </div>
+
+        <!-- Title -->
+        <h1 class="h3 mb-1">{{ ticket.title }}</h1>
+
+        <!-- Meta -->
+        <p class="text-muted mb-0">
+            Opened by
+            {{ ticket.created_by.get_full_name|default:ticket.created_by.username }}
+            on {{ ticket.created_at|date:"M d, Y H:i" }}
+        </p>
+
+        <!-- ✅ INLINE STATUS UPDATE (NEW) -->
+        {% if can_edit %}
+        <form method="post"
+              action="{% url 'tickets:status_update' ticket.pk %}"
+              class="d-flex align-items-center gap-2 mt-2">
+
+            {% csrf_token %}
+
+            <label class="small text-muted mb-0">Change Status:</label>
+
+            <select name="status"
+                    class="form-select form-select-sm w-auto"
+                    onchange="this.form.submit()">
+
+                {% for value, label in ticket.Status.choices %}
+                    <option value="{{ value }}"
+                        {% if ticket.status == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+
+            </select>
+        </form>
+        {% endif %}
+
+    </div>
+
+    <!-- Actions -->
+    <div class="d-flex gap-2">
+        {% if can_edit %}
+        <a class="btn btn-outline-primary"
+           href="{% url 'tickets:edit' ticket.pk %}">
+            <i class="bi bi-pencil"></i> Edit
+        </a>
+        {% endif %}
+
+        <a class="btn btn-outline-danger"
+           href="{% url 'tickets:delete' ticket.pk %}">
+            <i class="bi bi-trash"></i>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+
+    <!-- LEFT SIDE -->
+    <div class="col-xl-8">
+
+        <!-- DESCRIPTION -->
+        <div class="panel mb-4">
+            <h2 class="h5">Description</h2>
+            <p class="mb-0 preline">{{ ticket.description }}</p>
+        </div>
+
+        <!-- CONVERSATION -->
+        <div class="panel mb-4">
+            <h2 class="h5 mb-3">Conversation</h2>
+
+            <div class="comment-list">
+                {% for comment in comments %}
+                <article class="comment {% if comment.is_internal %}internal{% endif %}">
+                    <div class="comment-avatar">
+                        {{ comment.author.username|first|upper }}
+                    </div>
+
+                    <div class="comment-body">
+
+                        <div class="d-flex justify-content-between gap-2">
+                            <strong>
+                                {{ comment.author.get_full_name|default:comment.author.username }}
+                            </strong>
+                            <span class="small text-muted">
+                                {{ comment.created_at|timesince }} ago
+                            </span>
+                        </div>
+
+                        {% if comment.is_internal %}
+                        <span class="badge text-bg-warning mb-2">
+                            Internal note
+                        </span>
+                        {% endif %}
+
+                        <p class="preline mb-2">{{ comment.body }}</p>
+
+                        {% for attachment in comment.attachments.all %}
+                        <a class="attachment-link"
+                           href="{{ attachment.file.url }}">
+                            <i class="bi bi-paperclip"></i>
+                            {{ attachment.original_name }}
+                        </a>
+                        {% endfor %}
+
+                    </div>
+                </article>
+                {% empty %}
+                <p class="text-muted">No replies yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ADD REPLY -->
+        <div class="panel">
+            <h2 class="h5 mb-3">Add reply</h2>
+
+            <form method="post"
+                  enctype="multipart/form-data"
+                  class="form-grid">
+
+                {% csrf_token %}
+                {{ comment_form.as_p }}
+
+                <button class="btn btn-primary" type="submit">
+                    Post reply
+                </button>
+
+            </form>
+        </div>
+
+    </div>
+
+    <!-- RIGHT SIDE -->
+    <div class="col-xl-4">
+
+        <!-- DETAILS -->
+        <div class="panel mb-4">
+            <h2 class="h5 mb-3">Details</h2>
+
+            <dl class="detail-list">
+                <dt>Category</dt>
+                <dd>{{ ticket.category|default:"Uncategorized" }}</dd>
+
+                <dt>Agent</dt>
+                <dd>{{ ticket.assigned_to|default:"Unassigned" }}</dd>
+
+                <dt>Last update</dt>
+                <dd>{{ ticket.updated_at|date:"M d, Y H:i" }}</dd>
+
+                <dt>Resolved</dt>
+                <dd>
+                    {{ ticket.resolved_at|date:"M d, Y H:i"|default:"Not resolved" }}
+                </dd>
+            </dl>
+        </div>
+
+        <!-- ATTACHMENTS -->
+        <div class="panel mb-4">
+            <h2 class="h5 mb-3">Attachments</h2>
+
+            <div class="vstack gap-2">
+                {% for attachment in ticket.attachments.all %}
+                <a class="attachment-link"
+                   href="{{ attachment.file.url }}">
+                    <i class="bi bi-paperclip"></i>
+                    {{ attachment.original_name }}
+                </a>
+                {% empty %}
+                <span class="text-muted">No attachments.</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ACTIVITY LOG -->
+        <div class="panel">
+            <h2 class="h5 mb-3">Activity log</h2>
+
+            <div class="activity-list compact">
+                {% for activity in ticket.activity_logs.all %}
+                <div class="activity-item">
+                    <span class="activity-dot"></span>
+
+                    <div>
+                        <strong>{{ activity.action }}</strong>
+
+                        <div class="small text-muted">
+                            {{ activity.created_at|date:"M d, H:i" }}
+                            · {{ activity.actor|default:"System" }}
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <span class="text-muted">No activity yet.</span>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

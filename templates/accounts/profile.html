@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Profile | TicketFlow{% endblock %}
+{% block page_heading %}Profile{% endblock %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="panel text-center">
+            {% if user.profile.avatar %}
+            <img class="avatar-xl" src="{{ user.profile.avatar.url }}" alt="{{ user.username }}">
+            {% else %}
+            <div class="avatar-xl avatar-placeholder">{{ user.username|first|upper }}</div>
+            {% endif %}
+            <h2 class="h5 mt-3 mb-1">{{ user.get_full_name|default:user.username }}</h2>
+            <p class="text-muted mb-0">{{ user.email }}</p>
+            <span class="badge text-bg-primary mt-3">{{ user.profile.get_role_display }}</span>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="panel">
+            <h2 class="h5 mb-3">Profile details</h2>
+            <form method="post" enctype="multipart/form-data" class="form-grid">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button class="btn btn-primary" type="submit">Save changes</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

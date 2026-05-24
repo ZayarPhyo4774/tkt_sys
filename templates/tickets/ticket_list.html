@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Tickets | TicketFlow{% endblock %}
+{% block page_heading %}Tickets{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Tickets</h1>
+        <p class="text-muted mb-0">Search, filter, and manage support requests.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'tickets:create' %}"><i class="bi bi-plus-lg"></i> Create ticket</a>
+</div>
+
+<div class="panel mb-4">
+    <form method="get" class="filter-grid">
+        {{ form.as_p }}
+        <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search"></i> Filter</button>
+    </form>
+</div>
+
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table align-middle ticket-table">
+            <thead><tr><th>Ticket</th><th>Customer</th><th>Priority</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+            <tbody>
+            {% for ticket in page_obj %}
+            <tr>
+                <td><a class="fw-semibold" href="{% url 'tickets:detail' ticket.pk %}">{{ ticket.ticket_number }}</a><div class="small text-muted">{{ ticket.title }}</div></td>
+                <td>{{ ticket.created_by.get_full_name|default:ticket.created_by.username }}</td>
+                <td><span class="badge priority-{{ ticket.priority }}">{{ ticket.get_priority_display }}</span></td>
+                {% comment %} <td><span class="badge status-{{ ticket.status }}">{{ ticket.get_status_display }}</span></td> {% endcomment %}
+                <td>
+                    <form method="post" action="{% url 'tickets:status_update' ticket.pk %}">
+                        {% csrf_token %}
+
+                        <select name="status"
+                                class="form-select form-select-sm"
+                                onchange="this.form.submit()">
+
+                            {% for value, label in ticket.Status.choices %}
+                                <option value="{{ value }}"
+                                    {% if ticket.status == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+
+                        </select>
+                    </form>
+                </td>
+                <td>{{ ticket.updated_at|date:"M d, Y H:i" }}</td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'tickets:detail' ticket.pk %}">Open</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-muted">No tickets found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.paginator.num_pages > 1 %}
+    <nav aria-label="Ticket pagination">
+        <ul class="pagination justify-content-end mb-0">
+            {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>{% endif %}
+            <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+            {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>{% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

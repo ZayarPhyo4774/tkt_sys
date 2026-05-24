@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Delete ticket | TicketFlow{% endblock %}
+{% block page_heading %}Delete ticket{% endblock %}
+{% block content %}
+<div class="panel">
+    <h1 class="h4">Delete {{ ticket.ticket_number }}?</h1>
+    <p class="text-muted">This action removes the ticket, replies, attachments, and activity history.</p>
+    <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button class="btn btn-danger" type="submit">Delete ticket</button>
+        <a class="btn btn-outline-secondary" href="{% url 'tickets:detail' ticket.pk %}">Cancel</a>
+    </form>
+</div>
+{% endblock %}
